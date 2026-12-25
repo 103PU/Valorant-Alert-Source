@@ -6,7 +6,7 @@ const { handleApiSettings } = require('./routes/api-settings');
 const { handleApiSimulator } = require('./routes/api-simulator');
 const { handleStaticFiles } = require('./routes/static-files');
 
-function createApp({ wsServer, cloudRelay, lanIp, publicUrl, port, rootDir, publicDir, licensing, nativeSound }) {
+function createApp({ wsServer, mobileLan, cloudRelay, lanIp, publicUrl, port, rootDir, publicDir, licensing, nativeSound }) {
   return async function requestHandler(req, res) {
     const reqPath = req.url.split('?')[0];
 
@@ -37,7 +37,7 @@ function createApp({ wsServer, cloudRelay, lanIp, publicUrl, port, rootDir, publ
 
     // API Endpoints: Keylicense login / license status
     if (reqPath === '/api/license' || reqPath.startsWith('/api/license/')) {
-      return handleApiLicense(req, res, { licensing, wsServer });
+      return handleApiLicense(req, res, { licensing, wsServer, mobileLan });
     }
 
     // Static Frontend Assets

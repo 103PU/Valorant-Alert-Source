@@ -876,7 +876,8 @@
     let relayUserId = urlParams.get('userId') || (urlParams.get('mode') !== 'lan' && !isLocalServerHost ? localStorage.getItem('val_relay_user_id') : null);
     let relayMode = urlParams.get('mode') === 'relay' || !!urlParams.get('userId') || (urlParams.get('mode') !== 'lan' && !isLocalServerHost && !!relayUserId);
     let relayPollTimer = null;
-    let relayBaseUrl = urlParams.get('server') || localStorage.getItem('val_relay_server') || 'https://keylicensedashboard.dungbd2005.workers.dev';
+    let relayBaseUrl = urlParams.get('server') || localStorage.getItem('val_relay_server') || 'https://103pu.top';
+    if (relayBaseUrl.replace(/\/+$/, '') === 'https://keylicensedashboard.dungbd2005.workers.dev') relayBaseUrl = 'https://103pu.top';
 
     if (urlParams.get('mode') === 'lan' || (isLocalServerHost && urlParams.get('mode') !== 'relay' && !urlParams.get('userId'))) {
       relayUserId = null;
@@ -885,7 +886,7 @@
       localStorage.setItem('val_relay_user_id', urlParams.get('userId'));
     }
     if (urlParams.get('server')) {
-      localStorage.setItem('val_relay_server', urlParams.get('server'));
+      localStorage.setItem('val_relay_server', relayBaseUrl);
     }
     let audioCtx = null;
     let masterGainNode = null;
@@ -1011,7 +1012,7 @@
 
     async function pollCloudRelay(userId) {
       try {
-        const targetServer = (relayBaseUrl || 'https://keylicensedashboard.dungbd2005.workers.dev').replace(/\/+$/, '');
+        const targetServer = (relayBaseUrl || 'https://103pu.top').replace(/\/+$/, '');
         const res = await fetch(`${targetServer}/api/relay/score?userId=${encodeURIComponent(userId)}`, {
           headers: { 'Accept': 'application/json' }
         });

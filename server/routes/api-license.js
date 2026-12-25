@@ -49,7 +49,7 @@ function readJsonBody(req, limitBytes = 8 * 1024) {
   });
 }
 
-async function handleApiLicense(req, res, { licensing, wsServer }) {
+async function handleApiLicense(req, res, { licensing, wsServer, mobileLan }) {
   // Unreachable from server/index.js, which always constructs a gate. Kept as a
   // fail-closed guard so a future caller that forgets the argument gets a clear
   // 503 instead of a TypeError halfway through a handler.
@@ -104,17 +104,21 @@ async function handleApiLicense(req, res, { licensing, wsServer }) {
         const pair = await licensing.kld.request('/api/relays/pair/code', {
           method: 'POST', jwt, json: { productId: licensing.cfg.productId }
         });
+        if (jwt !== licensing.store.getJwt() || !pair?.ok || !pair.pairingId || !/^\d{6}$/.test(pair.pinCode)) {
+          return sendJson(res, 502, { ok: false, error: 'pairing_unavailable' });
+        }
         const qr = JSON.stringify({
           version: 2,
           kldBaseURL: licensing.cfg.baseUrl,
           pairingId: pair.pairingId,
-          pinCode: pair.pinCode
+          pinCode: pair.pinCode,
+          ...mobileLan?.issue(pair)
         });
         return sendJson(res, 200, {
           ok: true,
           pinCode: pair.pinCode,
           expiresAt: pair.expiresAt,
-          qrDataURL: await QRCode.toDataURL(qr, { margin: 1, width: 280 })
+          qrDataURL: await QRCode.toDataURL(qr, { margin: 4, width: 560 })
         });
       }
 

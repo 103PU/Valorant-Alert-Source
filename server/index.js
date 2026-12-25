@@ -11,6 +11,7 @@ const { getAuthData } = require('./riot/riot-auth');
 const { getRegionInfo } = require('./riot/riot-region');
 const ScorePoller = require('./core/score-poller');
 const ScoreWSServer = require('./transport/ws-server');
+const MobileLan = require('./transport/mobile-lan');
 const CloudRelay = require('./transport/cloud-relay');
 const NativeSoundPlayer = require('./core/sound-player');
 const { loadSettings } = require('./routes/api-settings');
@@ -98,6 +99,7 @@ const publicUrl = (process.env.PUBLIC_URL || config.publicUrl || '').trim().repl
 // malformed keylicense block falls back to the built-in defaults rather than
 // disabling the gate, because config.json is user-writable.
 const licensing = createLicensing({ rawConfig: config, rootDir });
+const mobileLan = new MobileLan(licensing, lanIp);
 
 // Resolve Persistent Auth Token (stored in APPDATA so link/QR remains permanent)
 const tokenFilePath = path.join(licensing.cfg.appDataDir, 'token.txt');
@@ -134,7 +136,7 @@ const wsServer = new ScoreWSServer(server, {
 
 // Create Cloud Relay Client (Syncs match scores to Cloudflare Worker)
 const cloudRelay = new CloudRelay({
-  baseUrl: config.cloudRelay?.baseUrl || config.keylicense?.baseUrl || 'https://keylicensedashboard.dungbd2005.workers.dev',
+  baseUrl: config.cloudRelay?.baseUrl || licensing.cfg.baseUrl,
   webBaseUrl: config.cloudRelay?.webBaseUrl || config.keylicense?.webBaseUrl || 'https://valorant-alert-source.dungbd2005.workers.dev',
   getSession: () => ({
     jwt: licensing.store ? licensing.store.getJwt() : null,
@@ -156,6 +158,7 @@ const nativeSound = new NativeSoundPlayer(rootDir);
 // Attach Modular HTTP Request Handler
 const appHandler = createApp({
   wsServer,
+  mobileLan,
   cloudRelay,
   lanIp,
   publicUrl,
@@ -171,6 +174,7 @@ server.on('request', appHandler);
 poller = new ScorePoller(config, (scoreData) => {
   scoreData = mobileEvents.update(scoreData);
   wsServer.broadcastScore(scoreData);
+  mobileLan.broadcastScore(scoreData);
   cloudRelay.broadcastScore(scoreData);
 
   // Background Sound Engine: plays audio directly on PC when dashboard is closed
@@ -288,6 +292,7 @@ server.on('error', (err) => {
 
 // Start Server (dual-stack :: with IPv4 fallback so both localhost/::1 and 127.0.0.1 respond immediately)
 server.on('listening', async () => {
+  mobileLan.start();
   logger.info('===========================================================');
   logger.info('🚀 VALORANT REALTIME SCORE ALERT SERVER STARTED');
   logger.info('===========================================================');
@@ -310,6 +315,7 @@ server.on('listening', async () => {
 
   // Register entitlement listener before starting license check so transitions are never missed
   licensing.onChange((snap) => {
+    mobileLan.broadcastScore(null);
     if (snap.entitled) {
       poller.start();
     } else {

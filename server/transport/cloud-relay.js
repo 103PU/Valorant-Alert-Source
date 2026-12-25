@@ -1,4 +1,5 @@
 const logger = require('../utils/logger');
+const { resolveKldOrigin } = require('../licensing/config');
 
 /**
  * CloudRelay handles streaming live match score updates to Central Cloudflare Worker
@@ -6,7 +7,7 @@ const logger = require('../utils/logger');
  */
 class CloudRelay {
   constructor(options = {}) {
-    this.baseUrl = (options.baseUrl || 'https://keylicensedashboard.dungbd2005.workers.dev').replace(/\/+$/, '');
+    this.baseUrl = resolveKldOrigin(options.baseUrl);
     this.webBaseUrl = (options.webBaseUrl || 'https://valorant-alert-source.dungbd2005.workers.dev').replace(/\/+$/, '');
     this.getSession = typeof options.getSession === 'function' ? options.getSession : () => null;
     this.isEntitled = typeof options.isEntitled === 'function' ? options.isEntitled : () => false;
@@ -59,9 +60,7 @@ class CloudRelay {
     if (token) {
       url += `&token=${encodeURIComponent(token)}`;
     }
-    if (this.baseUrl && !this.baseUrl.includes('keylicensedashboard.dungbd2005.workers.dev')) {
-      url += `&server=${encodeURIComponent(this.baseUrl)}`;
-    }
+    url += `&server=${encodeURIComponent(this.baseUrl)}`;
     return url;
   }
 

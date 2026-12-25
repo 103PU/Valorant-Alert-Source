@@ -43,7 +43,7 @@ const ENDPOINTS = {
 const RELEASE_REPO = '103PU/Valorant-Alert-Release';
 
 const DEFAULTS = {
-  baseUrl: 'https://keylicensedashboard.dungbd2005.workers.dev',
+  baseUrl: 'https://103pu.top',
   productId: 'valorant-alert',
   platform: 'windows',
   loopbackPort: 8750,
@@ -88,6 +88,12 @@ function resolveAppDataDir(folderName) {
   return path.join(base, folderName);
 }
 
+function resolveKldOrigin(value) {
+  const origin = String(value || DEFAULTS.baseUrl).replace(/\/+$/, '');
+  // Older portable installs keep config.json across app updates.
+  return origin === 'https://keylicensedashboard.dungbd2005.workers.dev' ? DEFAULTS.baseUrl : origin;
+}
+
 function resolveLicenseConfig(rawConfig, rootDir) {
   const merged = { ...DEFAULTS, ...(rawConfig && rawConfig.keylicense) };
 
@@ -100,7 +106,7 @@ function resolveLicenseConfig(rawConfig, rootDir) {
   // stays because it is what the operator has to paste into the Google console.
   merged.redirectUri = `http://127.0.0.1:${merged.loopbackPort}/oauth/callback/`;
 
-  merged.baseUrl = String(merged.baseUrl).replace(/\/+$/, '');
+  merged.baseUrl = resolveKldOrigin(merged.baseUrl);
 
   // config.json can shorten the offline window but never lengthen it. Without
   // this clamp, `"maxOfflineDays": 999999` in a plaintext file the end user owns
@@ -120,4 +126,4 @@ function url(cfg, endpointPath) {
   return `${cfg.baseUrl}${endpointPath}`;
 }
 
-module.exports = { ENDPOINTS, DEFAULTS, RELEASE_REPO, resolveLicenseConfig, resolveAppDataDir, url };
+module.exports = { ENDPOINTS, DEFAULTS, RELEASE_REPO, resolveKldOrigin, resolveLicenseConfig, resolveAppDataDir, url };
